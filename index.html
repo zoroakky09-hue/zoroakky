@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>ZOROAKKY | OS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root { --bg: #050308; --pri: #ff007f; --sec: #00f0ff; --text: #fff; --mut: #8e8e9a; --brd: rgba(255,255,255,0.08); }
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+body { background: radial-gradient(circle at 50% 0%, rgba(255,0,127,0.1) 0%, transparent 40%), radial-gradient(circle at 50% 100%, rgba(0,240,255,0.05) 0%, transparent 40%), var(--bg); color: var(--text); height: 100vh; display: flex; justify-content: center; overflow: hidden; }
+#app { width: 100%; max-width: 420px; height: 100vh; display: flex; flex-direction: column; background: rgba(10,8,15,0.6); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-x: 1px solid var(--brd); position: relative; }
+@media(min-width:450px){#app{border-radius:40px;border:1px solid var(--brd);height:850px;margin-top:20px;box-shadow:0 20px 50px rgba(0,0,0,0.8);}}
+header { padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--brd); font-size: 12px; font-weight: 700; color: var(--mut); flex-shrink: 0;}
+#clock { color: var(--pri); font-family: 'JetBrains Mono', monospace; text-shadow: 0 0 10px rgba(255,0,127,0.5); }
+main { flex: 1; overflow-y: auto; position: relative; }
+.view { display: none; flex-direction: column; padding: 24px; height: 100%; animation: fade 0.3s ease-out; }
+.view.active { display: flex; }
+@keyframes fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Player */
+.disc { width: 230px; height: 230px; border-radius: 50%; margin: 10px auto 30px; border: 2px solid var(--brd); background: #111 center/cover; box-shadow: 0 0 40px rgba(255,0,127,0.2), inset 0 0 20px #000; display: flex; justify-content: center; align-items: center; animation: spin 12s linear infinite; animation-play-state: paused; position: relative; transition: 0.3s; }
+.disc.playing { animation-play-state: running; }
+.disc::after { content: ''; width: 40px; height: 40px; background: var(--bg); border-radius: 50%; border: 4px solid var(--pri); box-shadow: 0 0 15px var(--pri); }
+@keyframes spin { 100% { transform: rotate(360deg); } }
+.title { text-align: center; font-size: 20px; font-weight: 800; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.artist { text-align: center; color: var(--pri); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 20px; }
+.eq { display: flex; justify-content: center; gap: 4px; height: 20px; margin-bottom: 20px; align-items: flex-end; }
+.bar { width: 4px; background: var(--sec); height: 10%; border-radius: 2px; transition: height 0.2s; }
+.eq.playing .bar { animation: bounce 1s infinite alternate; }
+.eq.playing .bar:nth-child(2n) { animation-duration: 0.7s; }
+.eq.playing .bar:nth-child(3n) { animation-duration: 1.2s; }
+@keyframes bounce { 10% { height: 10%; } 100% { height: 100%; } }
+.progress { width: 100%; height: 4px; background: var(--brd); margin-bottom: 8px; cursor: pointer; border-radius: 2px; }
+.fill { width: 0%; height: 100%; background: linear-gradient(90deg, var(--sec), var(--pri)); border-radius: 2px; pointer-events: none; transition: width 0.1s linear; }
+.time { display: flex; justify-content: space-between; font-size: 11px; color: var(--mut); margin-bottom: 30px; font-family: 'JetBrains Mono', monospace; }
+.ctrl { display: flex; justify-content: space-between; align-items: center; padding: 0 10px; }
+button { background: none; border: none; color: var(--text); font-size: 20px; cursor: pointer; outline: none; transition: 0.2s; }
+button:active { transform: scale(0.9); color: var(--pri); }
+.play { width: 64px; height: 64px; background: var(--pri); color: #000; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 24px; box-shadow: 0 0 20px rgba(255,0,127,0.4); }
+
+/* Library */
+.track { display: flex; justify-content: space-between; align-items: center; padding: 12px; border: 1px solid var(--brd); background: rgba(255,255,255,0.02); border-radius: 12px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+.track.active { border-color: var(--pri); background: rgba(255,0,127,0.08); }
+.t-info { display: flex; flex-direction: column; gap: 4px; flex: 1; margin-left: 12px; }
+.t-title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+.t-artist { font-size: 11px; color: var(--mut); }
+.heart { font-size: 16px; color: var(--mut); padding: 8px; }
+.heart.active { color: var(--pri); filter: drop-shadow(0 0 5px var(--pri)); }
+
+/* Extractor */
+input[type="text"] { width: 100%; padding: 16px; background: rgba(0,0,0,0.3); border: 1px solid var(--brd); color: var(--text); border-radius: 12px; margin-bottom: 15px; outline: none; font-size: 13px; transition: 0.2s; }
+input[type="text"]:focus { border-color: var(--pri); box-shadow: 0 0 10px rgba(255,0,127,0.2); }
+.btn-ext { width: 100%; padding: 16px; background: linear-gradient(135deg, var(--pri), var(--sec)); color: #fff; font-weight: 800; border-radius: 12px; font-size: 14px; letter-spacing: 1px; box-shadow: 0 8px 20px rgba(255,0,127,0.3); }
+
+/* Nav & Misc */
+nav { display: flex; justify-content: space-around; padding: 15px 10px calc(15px + env(safe-area-inset-bottom, 0px)); background: rgba(10,8,15,0.9); border-top: 1px solid var(--brd); flex-shrink: 0; backdrop-filter: blur(10px); }
+.nav-btn { color: var(--mut); font-size: 20px; padding: 10px; }
+.nav-btn.active { color: var(--pri); transform: translateY(-2px); filter: drop-shadow(0 0 8px rgba(255,0,127,0.5)); }
+#term { position: absolute; inset: 0; background: rgba(5,3,8,0.95); display: none; flex-direction: column; padding: 24px; font-family: monospace; font-size: 12px; z-index: 999; color: var(--sec); backdrop-filter: blur(5px); }
+#toast { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: var(--pri); color: #fff; padding: 12px 24px; border-radius: 10px; font-size: 13px; font-weight: bold; display: none; z-index: 1000; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+
+/* Modal Editor */
+#modal { position: absolute; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(10px); display: none; justify-content: center; align-items: center; z-index: 2000; padding: 20px; }
+.modal-box { background: #12121a; border: 1px solid var(--pri); border-radius: 20px; width: 100%; padding: 24px; box-shadow: 0 0 40px rgba(255,0,127,0.2); animation: pop 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes pop { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.img-picker { width: 100px; height: 100px; margin: 0 auto 15px; border: 2px dashed var(--mut); border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; background: center/cover; overflow: hidden; position: relative; transition: 0.2s; }
+.img-picker span { font-size: 12px; color: var(--mut); text-align: center; padding: 10px; }
+.img-picker img { width: 100%; height: 100%; object-fit: cover; display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+    <header><span>ZOROAKKY_OS</span><span id="clock">00:00:00</span></header>
+    <div id="toast"><i class="fa-solid fa-check-circle"></i> Added to Library!</div>
+    
+    <main>
+        <!-- PLAYER -->
+        <div id="v1" class="view active" style="display:flex">
+            <div id="art" class="disc"></div>
+            <div id="title" class="title">Midnight Protocol</div>
+            <div id="artist" class="artist">Ghost Data</div>
+            <div class="eq" id="eq"><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div>
+            <div class="progress" onclick="seek(event)"><div id="fill" class="fill"></div></div>
+            <div class="time"><span id="curr">0:00</span><span id="tot">0:00</span></div>
+            <div class="ctrl">
+                <button><i class="fa-solid fa-shuffle"></i></button>
+                <button onclick="prev()"><i class="fa-solid fa-backward-step"></i></button>
+                <button id="pbtn" class="play" onclick="toggle()"><i class="fa-solid fa-play" id="picon"></i></button>
+                <button onclick="next()"><i class="fa-solid fa-forward-step"></i></button>
+                <button><i class="fa-solid fa-repeat"></i></button>
+            </div>
+        </div>
+        
+        <!-- LIBRARY -->
+        <div id="v2" class="view">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <span style="font-size:20px; font-weight:800;">Library</span>
+                <div style="background:rgba(255,255,255,0.05); padding:4px; border-radius:8px;">
+                    <button id="f-all" onclick="filter('all')" style="color:var(--pri); font-size:12px; font-weight:700; padding:6px 12px;">All</button>
+                    <button id="f-fav" onclick="filter('fav')" style="color:var(--mut); font-size:12px; font-weight:700; padding:6px 12px;">Favorites</button>
+                </div>
+            </div>
+            <div id="list"></div>
+        </div>
+        
+        <!-- EXTRACTOR -->
+        <div id="v3" class="view">
+            <div style="font-size:20px; font-weight:800; margin-bottom:5px;">Extractor</div>
+            <div style="font-size:12px; color:var(--mut); margin-bottom:24px;">Paste a TikTok link, then customize the cover and title.</div>
+            <input type="text" id="url" placeholder="https://www.tiktok.com/@user/video/...">
+            <button class="btn-ext" id="btn-ext" onclick="startExtract()"><i class="fa-solid fa-bolt"></i> Fetch Media</button>
+        </div>
+    </main>
+
+    <!-- TERMINAL -->
+    <div id="term">
+        <div style="margin-bottom:15px; border-bottom:1px solid var(--brd); padding-bottom:10px; cursor:pointer; color:#fff;" onclick="document.getElementById('term').style.display='none'"><i class="fa-solid fa-xmark"></i> Close</div>
+        <div id="logs"></div>
+    </div>
+
+    <!-- MODAL EDITOR -->
+    <div id="modal">
+        <div class="modal-box">
+            <div style="font-size:18px; font-weight:800; text-align:center; margin-bottom:20px;">Customize Track</div>
+            
+            <input type="file" id="file-input" accept="image/*" style="display:none" onchange="previewImage(event)">
+            <div class="img-picker" onclick="document.getElementById('file-input').click()">
+                <span>+ Upload<br>Cover</span>
+                <img id="preview-img" src="">
+            </div>
+            
+            <input type="text" id="custom-name" placeholder="Enter Track Name...">
+            
+            <div style="display:flex; gap:10px;">
+                <button onclick="document.getElementById('modal').style.display='none'" style="flex:1; background:rgba(255,255,255,0.1); color:#fff; padding:14px; border-radius:10px; font-weight:700;">Cancel</button>
+                <button onclick="saveTrack()" style="flex:2; background:var(--pri); color:#000; padding:14px; border-radius:10px; font-weight:800;">Save to Library</button>
+            </div>
+        </div>
+    </div>
+
+    <nav>
+        <button id="n1" class="nav-btn active" onclick="nav(1)"><i class="fa-solid fa-compact-disc"></i></button>
+        <button id="n2" class="nav-btn" onclick="nav(2)"><i class="fa-solid fa-list-ul"></i></button>
+        <button id="n3" class="nav-btn" onclick="nav(3)"><i class="fa-solid fa-file-audio"></i></button>
+    </nav>
+</div>
+<audio id="audio" crossorigin="anonymous"></audio>
+
+<script>
+let tracks = [
+    { t: "Midnight Protocol", a: "Ghost Data", img: "https://picsum.photos/id/10/300", src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3", fav: false },
+    { t: "Neon Corridor", a: "V A P O R", img: "https://picsum.photos/id/20/300", src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3", fav: true }
+];
+let idx = 0, filterMode = 'all', pendingTrack = null;
+const audio = document.getElementById('audio');
+
+setInterval(() => { const d = new Date(); const p = n => n<10?'0'+n:n; document.getElementById('clock').innerText = p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()); }, 1000);
+
+function nav(v) {
+    document.querySelectorAll('.view').forEach(el => { el.style.display='none'; el.classList.remove('active'); });
+    document.getElementById('v'+v).style.display = 'flex'; document.getElementById('v'+v).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('n'+v).classList.add('active');
+}
+
+function load(i, play) {
+    idx = i; const t = tracks[i];
+    document.getElementById('art').style.backgroundImage = `url('${t.img}')`;
+    document.getElementById('title').innerText = t.t;
+    document.getElementById('artist').innerText = t.a;
+    audio.src = t.src; renderList();
+    if(play) { audio.play().then(updatePlayUI).catch(e => console.log(e)); }
+    else { audio.pause(); updatePlayUI(); }
+}
+
+function updatePlayUI() {
+    const isPlaying = !audio.paused;
+    document.getElementById('picon').className = isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play';
+    document.getElementById('art').classList.toggle('playing', isPlaying);
+    document.getElementById('eq').classList.toggle('playing', isPlaying);
+}
+
+function toggle() { if(audio.paused) audio.play().then(updatePlayUI); else { audio.pause(); updatePlayUI(); } }
+function next() { load((idx+1)%tracks.length, true); }
+function prev() { load((idx-1+tracks.length)%tracks.length, true); }
+
+function seek(e) {
+    if(audio.duration) {
+        const rect = document.querySelector('.progress').getBoundingClientRect();
+        audio.currentTime = ((e.clientX - rect.left) / rect.width) * audio.duration;
+    }
+}
+
+audio.ontimeupdate = () => {
+    if(audio.duration) {
+        document.getElementById('fill').style.width = `${(audio.currentTime/audio.duration)*100}%`;
+        const p = n => (n<10?'0':'')+n;
+        document.getElementById('curr').innerText = `${Math.floor(audio.currentTime/60)}:${p(Math.floor(audio.currentTime%60))}`;
+        document.getElementById('tot').innerText = `${Math.floor(audio.duration/60)}:${p(Math.floor(audio.duration%60))}`;
+    }
+};
+audio.onended = next;
+
+function filter(m) {
+    filterMode = m;
+    document.getElementById('f-all').style.color = m==='all' ? 'var(--pri)' : 'var(--mut)';
+    document.getElementById('f-fav').style.color = m==='fav' ? 'var(--pri)' : 'var(--mut)';
+    renderList();
+}
+
+function renderList() {
+    const c = document.getElementById('list'); c.innerHTML = '';
+    tracks.forEach((t, i) => {
+        if(filterMode === 'fav' && !t.fav) return;
+        const div = document.createElement('div'); div.className = `track ${i===idx?'active':''}`;
+        div.innerHTML = `<div class="t-info"><div class="t-title">${t.t}</div><div class="t-artist">${t.a}</div></div><button class="heart ${t.fav?'active':''}" onclick="event.stopPropagation();tracks[${i}].fav=!tracks[${i}].fav;renderList();"><i class="fa-solid fa-heart"></i></button>`;
+        div.onclick = () => { load(i, true); nav(1); };
+        c.appendChild(div);
+    });
+}
+
+function startExtract() {
+    const url = document.getElementById('url').value.trim();
+    if(!url) { alert("Paste a TikTok link first!"); return; }
+    
+    const term = document.getElementById('term'), logs = document.getElementById('logs');
+    const btn = document.getElementById('btn-ext');
+    
+    logs.innerHTML = '> Initializing secure connection...'; term.style.display = 'flex';
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Extracting...';
+    btn.disabled = true;
+
+    fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(url)}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.code !== 0) throw new Error("Link invalid or private.");
+            
+            logs.innerHTML += '<br>> Bypassing CDN headers... <span style="color:#0f0">OK</span>';
+            logs.innerHTML += '<br>> Isolating audio stream...';
+            
+            setTimeout(() => {
+                term.style.display = 'none';
+                btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Fetch Media';
+                btn.disabled = false;
+                
+                pendingTrack = { 
+                    src: data.data.music || data.data.play,
+                    a: data.data.author.nickname || "TikTok Audio",
+                    t: data.data.title || "Unknown Track",
+                    img: data.data.origin_cover || "https://picsum.photos/id/30/300",
+                    fav: false 
+                };
+                
+                document.getElementById('custom-name').value = pendingTrack.t;
+                document.getElementById('preview-img').src = pendingTrack.img;
+                document.getElementById('preview-img').style.display = 'block';
+                document.getElementById('modal').style.display = 'flex';
+                document.getElementById('url').value = '';
+            }, 1200);
+        })
+        .catch(err => {
+            logs.innerHTML += `<br>> Error: <span style="color:#f00">${err.message}</span>`;
+            setTimeout(() => { term.style.display = 'none'; btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Fetch Media'; btn.disabled = false; }, 3000);
+        });
+}
+
+function previewImage(e) {
+    if(e.target.files && e.target.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+            document.getElementById('preview-img').src = evt.target.result;
+            document.getElementById('preview-img').style.display = 'block';
+        };
+        reader.readAsDataURL(e.target.files[0]);
+    }
+}
+
+function saveTrack() {
+    if(!pendingTrack) return;
+    
+    const newName = document.getElementById('custom-name').value.trim();
+    const newImg = document.getElementById('preview-img').src;
+    
+    pendingTrack.t = newName || "Untitled Rip";
+    pendingTrack.img = newImg || "https://picsum.photos/id/30/300";
+    
+    tracks.push(pendingTrack);
+    document.getElementById('modal').style.display = 'none';
+    
+    const toast = document.getElementById('toast');
+    toast.style.display = 'block';
+    setTimeout(() => { toast.style.display = 'none'; }, 3000);
+    
+    load(tracks.length-1, true); 
+    nav(1);
+    pendingTrack = null;
+}
+
+load(0, false);
+</script>
+</body>
+</html>
